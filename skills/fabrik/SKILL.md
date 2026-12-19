@@ -15,7 +15,7 @@ Work through these before saying yes. Read [references/feasibility.md](reference
 
 1. **What starts it?** Fabrik starts from an incoming webhook (a listener) or a schedule (a pulse: every N minutes, hours or days, or a cron expression in a timezone). If X has no webhooks, a pulse can call X's API on a schedule, but runs keep no state of their own, so it can't tell new items in a list from ones it has seen (a Distinct can skip a single repeated item for up to 7 days). Say so, and suggest a webhook from X or X's own automation when only new items matter.
 2. **Can the event be told apart?** Most senders post many event types to one URL. Name the field that identifies the event (Linear: `type` and `action`; GitHub: the `x-github-event` header and `action`). Fabrik filters with listener conditions.
-3. **Can Y be done with HTTP calls or an LLM step?** Any REST or GraphQL API with a token works. Note the auth (Bearer, Basic, a custom header) and that the key goes in an env var. If Y needs judgement across several lookups or actions in other apps ("find the matching issue and link it"), an agent-mode LLM call can do it with connector tools. Check `list_connectors` for the MCP servers the organisation has, or say which one they'd need to add.
+3. **Can Y be done with HTTP calls or an LLM step?** Any REST or GraphQL API with a token works. Note the auth (Bearer, Basic, a custom header) and that the key goes in an env var. Short-lived tokens work too, as a minted env var that Fabrik fetches and renews: OAuth client credentials, a GitHub App installation token (acting as the app, not a person), a Google service account, or a person's OAuth sign-in (see [Minted variables](#minted-variables)). If Y needs judgement across several lookups or actions in other apps ("find the matching issue and link it"), an agent-mode LLM call can do it with connector tools. Check `list_connectors` for the MCP servers the organisation has, or say which one they'd need to add.
 4. **Anything that doesn't fit?** A run doing more than 15 minutes of work, waits longer than a Meter's 24 hours, loops over unbounded lists, or returning Y's result in the webhook response. Say what changes.
 5. **Answer plainly**, then offer to build it. Give the shape in one line, for example: Linear webhook → filter to issues created or updated → build the prompt → POST to the scheduled task's fire URL.
 
@@ -57,6 +57,19 @@ Keep a secret's value out of the conversation. Pick the first way that works:
 3. Only take a value the person pastes into the chat if they choose to. Never ask them to.
 
 `set_env_var` with values is for plain values such as URLs.
+
+## Minted variables
+
+When the API needs a token that expires, use a minted env var instead of a stored one. Fabrik fetches the token, caches it until 5 minutes before it expires, and the workflow reads it as `{{ env.KEY }}` like any other.
+
+| Type | Use it for |
+| - | - |
+| `client_credentials` | APIs with an OAuth client credentials grant (token URL, client ID and secret, scopes). |
+| `github_app` | Calling GitHub as an app: App ID, installation ID and private key give an installation token. |
+| `google_service_account` | Google APIs as a service account: the JSON key file and scopes, optionally acting as a user. |
+| `oauth` | Acting as a person: the customer's own OAuth app, signed in per environment. Needs offline access so Fabrik gets a refresh token. |
+
+Setups hold private keys and client secrets, so a person sets them up in the app. Call `set_env_var` with the key and `minted` set to the type, and send the person the returned link: it opens the setup with the key filled in. `list_env_vars` shows each token's state, such as `ready`, `fetch failed: …` or `not signed in`. A run that reads one with no token fails and says why. Listener conditions can't read minted keys.
 
 ## Rules
 

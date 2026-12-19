@@ -56,3 +56,16 @@
 ## Targets
 
 Anything reachable over HTTPS with a token: Slack incoming webhooks and Web API, Linear GraphQL, GitHub REST, Notion, Jira, PagerDuty, Discord webhooks, your own API, and Claude scheduled tasks via their fire URL ([recipe](recipes/linear-to-claude-routine.md)). Private networks and localhost are blocked.
+
+Tokens that expire work as minted env vars, which Fabrik fetches and renews:
+
+| Auth | Fits? | How |
+| - | - | - |
+| Static API key or personal token | Yes | A secret env var. |
+| OAuth client credentials (Linear, Microsoft Graph app-only, Zoom Server-to-Server, PayPal, Auth0, Okta) | Yes | `client_credentials` minted variable. |
+| GitHub App (act as the app, not a person) | Yes | `github_app` minted variable: App ID, installation ID, private key. Tokens last an hour and renew. |
+| Google service account | Yes | `google_service_account` minted variable: the JSON key and scopes. |
+| Acting as a person (Google, Microsoft, Slack, Xero, QuickBooks, HubSpot) | Yes, with the customer's own OAuth app | `oauth` minted variable, signed in per environment. Needs offline access for a refresh token. |
+| A JWT used directly as the bearer (App Store Connect, APNs) | Not yet | Fabrik signs JWTs only to swap them for a token. |
+| Per-request signing (AWS SigV4, OAuth 1.0a, exchange HMAC APIs) | No | Each request needs its own signature over the method, URL and body. |
+| Username and password login for a session token | No | |
