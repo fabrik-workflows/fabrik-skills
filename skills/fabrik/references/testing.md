@@ -4,7 +4,7 @@
 
 - On the branch you name, with Preview env vars and the branch's action switches.
 - On `main` with Production env vars, only with `confirm_production: true` after the person agrees.
-- Test runs skip signature checks and dedupe. Listener conditions still apply. Distinct and Meter count test runs against the branch's state.
+- Test runs skip signature checks and dedupe. Listener conditions still apply. Distinct, Meter and Implode count test runs against the branch's state.
 - HTTP and LLM calls are real. Switch off side effects first with `set_action_enabled`.
 - Test runs are billed like live runs. Every action that runs counts once, however many retries it took; disabled actions are free. An agent-mode LLM call counts once per turn.
 - Agent runs: `get_event` (or `get_execution` with payloads) returns `agent.turns[]`, each with the model's text, tool calls with input and output or error, and tokens. Read them to see why an agent answered as it did. `stop_reason: "max_turns"` means the limit forced the answer.

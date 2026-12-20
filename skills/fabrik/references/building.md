@@ -90,6 +90,26 @@ Mid-flow actions that keep state per workflow, per branch (or main), per action 
 
 - Meter output: `{ waited_ms }`. `pace` is `even` by default (one slot every window / requests, strict arrival order) or `window` (a window's events pass together). `queue` waits for a slot up to 24 hours and maxWaitSeconds; the wait doesn't count against the run's 15 minutes, and other runs keep going. `drop` stops at once. A stopped event emits nothing and carries a warning. Optional `key` (Liquid) gives each value its own limit.
 
+## Explode and Implode
+
+Per-item work over a list, and batches. Full details: `get_reference` topic `lists`.
+
+```json
+{ "op": "add_action", "type": "explode", "name": "Split", "after": "fetch_issues",
+  "config": { "list": "{{ fetch_issues.body.data.issues.nodes }}", "maxItems": 200 } }
+```
+
+- `list` is one `{{ }}` tag resolving to an array (a JSON-array string is parsed). Each item is its own event, `{ item, index, total }`, and runs every downstream action on its own, in parallel with the others. maxItems 1 to 1,000 (default 100); over it, `overMax: "fail"` (default) or `"truncate"`. An empty list stops with a warning. One billable action per split.
+
+```json
+{ "op": "add_action", "type": "implode", "name": "Join", "after": "summarise",
+  "config": { "key": "{{ execution.id }}", "item": "{{ summarise.text }}", "size": "{{ split.total }}", "windowSeconds": 300 } }
+```
+
+- Implode collects events into a batch per `key` (optional; across runs, like Distinct's state) and closes it at `size` items (a number up to 1,000, or Liquid) or `windowSeconds` (1 to 86400, default 60) after its first event. `item` defaults to the upstream output; one `{{ }}` tag keeps its type. Items must fit in 1 MB together.
+- Output of the one event that goes on: `{ key, items, count, closed_by, opened_at, closed_at }`. On time, the event that opened the batch goes on (its run waits, shown as Waiting); on size, the event that filled it does. Every other event adds its item and stops. Downstream, other runs' data is only in `items`.
+- To join an Explode in the same run, key on `{{ execution.id }}` and set size to `{{ split.total }}`. For a digest across runs, set only a window.
+
 ## HTTP
 
 - `failOnNon2xx` defaults to true. Set `settings.onError: "emit"` to handle failures downstream with `{{ slug.error.message }}` and `{{ slug.status }}`.

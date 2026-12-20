@@ -8,7 +8,7 @@
 
 - **Triggers:** incoming HTTP requests, or a schedule. Each listener has its own URL, `https://webhooks.fbrk.cloud/<org>/<wh_…>`. A pulse fires every N minutes, hours or days (lined up with UTC), or on a five-field cron expression in a timezone, within about a minute of its time; one minute is the finest. Pulses fire on production (and the initial branch before v1), not on other branches. A workflow can have several listeners and pulses.
 - **Steps:** Liquid transforms (reshape to text or JSON), conditions (deterministic checks or an LLM yes/no), LLM calls (Anthropic or Google, with the org's own key, text or JSON-schema output; in agent mode they call connector tools in a loop) and HTTP requests (any method, JSON, form or raw body, Bearer, Basic or custom-header auth).
-- **Flow:** a DAG. Paths fan out and run in parallel. Conditions route on `true` and `false`. There is no join, loop or wait.
+- **Flow:** a DAG. Paths fan out and run in parallel. Conditions route on `true` and `false`. Explode runs each item of a list down its own path; Implode joins them back, or batches events across runs. There is no loop that repeats until something changes.
 - **Cost:** $0.40 per 1,000 actions after 2,500 free each month. Every action that runs counts once, whatever its type, so a listener → Liquid → HTTP Request workflow is 3 actions per request, and a pulse counts like a listener. Free: retries, disabled actions, and requests that never run (filtered, duplicate, rejected, rate-limited, unpaid). LLM Calls use the organisation's own key, so the provider bills those tokens directly. An agent-mode LLM call counts once per turn (each model request), up to Max turns (at most 100).
 
 ## Yes, with notes
@@ -25,6 +25,9 @@
 | Ignore duplicate deliveries | Listener dedupe on the sender's delivery ID header. |
 | Smooth out bursts, or stay under a downstream API's limit | A **Meter** before the HTTP request: evenly spaced by default, queueing up to 24 hours (the wait doesn't count against the run's 15 minutes, and other runs keep going) or dropping, optionally per key such as per customer. Listeners have no rate limit. |
 | Run once per thing when the sender fires several updates ("only the first update per issue today") | A **Distinct** keyed on the entity, e.g. `{{ linear.body.data.id }}`: the first N per key in a window (up to 7 days) pass; repeats stop, or go out a `repeat` path with `allowRepeats`. |
+| Do something for each item in a list ("for each issue the query returns, post a comment") | An **Explode** on the list (`{{ fetch.body.data.issues.nodes }}`, up to 1,000 items): each item runs down its own path, in parallel. Put a Meter after it for a rate-limited target. |
+| Collect per-item results back into one ("summarise all the PRs in one message") | After the per-item steps, an **Implode** with key `{{ execution.id }}`, item the per-item result and size `{{ split.total }}`; its window caps the wait for items that fail. |
+| Batch events across runs ("one Slack digest every 10 minutes", "group updates per team") | An **Implode** keyed on the group, with a window of how often to send and no size, or a size to send every N. The first run in each batch waits (up to 24 hours) and goes on with all the items. |
 | Answer a verification challenge | Listener response body with Liquid over the request, e.g. Slack's `{{ listener.body.challenge }}`. |
 
 ## No, in v1
@@ -33,10 +36,10 @@
 | - | - | - |
 | "Process one issue's events strictly in order" | Every request starts its run at once, and runs aren't ordered once they're going | A Distinct per issue if only the first matters; a Meter per issue (key) spaces them out in arrival order, but their later steps can still finish out of order. A target that tolerates races (upserts, idempotency keys) |
 | "Every 10 seconds" | Pulses fire at most once a minute | A webhook from the source |
-| "Only the new items since last time" | Runs keep no state of their own. A Distinct remembers keys for up to 7 days, but a pulse run is one event, so it can't pick new items out of a list | A webhook from the source, or a target that ignores duplicates (an idempotency key, an upsert). If each run handles one item (the latest), a Distinct on its ID skips repeats for up to 7 days |
+| "Only the new items since last time", beyond 7 days | Runs keep no state of their own. A pulse can fetch the list, Explode it and put a Distinct on each item's ID, but Distinct remembers keys for at most 7 days | Within 7 days: pulse → HTTP fetch → Explode → Distinct on the item ID. Beyond: a webhook from the source, or a target that ignores duplicates (an idempotency key, an upsert) |
 | "Check X until it's ready" | No loops or long waits | The sender's own "ready" webhook. A pulse can check X every few minutes and act when it is ready, but it acts again on every check after that |
-| "Wait 2 days, then…" | Runs get 15 minutes of work, and only a Meter can wait, for up to 24 hours | Schedule the follow-up in the target app |
-| "For each item in the list, call…" | No per-item fan-out yet | A target API that accepts a batch, or a Liquid transform building one request |
+| "Wait 2 days, then…" | Runs get 15 minutes of work, and only a Meter or Implode can wait, for up to 24 hours | Schedule the follow-up in the target app |
+| "For each of 5,000 items, call…" | An Explode splits at most 1,000 items, and all items share the run's 15 minutes of work | Page through the list in several runs (a pulse per page), or a target API that accepts a batch |
 | "Reply to the webhook with the result" | Responses are fixed per listener | Have the workflow call back to the sender's API instead |
 | A sender with no webhooks | Nothing pushes an event | A pulse that calls its API on a schedule, if acting on the same data again is fine; otherwise that app's own automation |
 | An agent with local tools, stdio MCP servers or a sandbox | Connectors are remote MCP servers over Streamable HTTP only | A hosted MCP server, or an HTTP action to the service's API |
