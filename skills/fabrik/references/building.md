@@ -86,7 +86,7 @@ A root action that starts runs on a schedule. Nothing connects into it.
     { "kind": "check", "left": "{{ linear_issue.body.action }}", "operator": "eq", "right": "update" } ] } ] } }
 ```
 
-- `left` is one `{{ }}` tag with nothing around it, such as `"{{ linear.body.data.labelIds }}"`. It keeps its type, so `contains` on an array checks membership. A field without braces fails validation (`invalid_check_field`) and the check fails at run time.
+- `left` is usually one `{{ }}` tag, such as `"{{ linear.body.data.labelIds }}"`. It keeps its type, so `contains` on an array checks membership. Text or several tags, like `"{{ a }}-{{ b }}"`, render as text. A field with no tag, or a comparison inside the tag, fails validation (`invalid_check_field`) and the check fails at run time.
 - `right` is a Liquid template: `"{{ env.LINEAR_ROUTINE_LABEL_ID }}"`.
 - Put filters that decide whether anything should run on the listener (`config.conditions`), so filtered requests are logged and never run. Use a Condition action to branch mid-flow.
 - Listeners have no rate limit or ordering key: every accepted request starts at once, and runs don't wait for each other. Shape throughput with a Meter downstream.
@@ -119,7 +119,7 @@ Per-item work over a list, and batches. Full details: `get_reference` topic `lis
   "config": { "list": "{{ fetch_issues.body.data.issues.nodes }}", "maxItems": 200 } }
 ```
 
-- `list` is one `{{ }}` tag resolving to an array (a JSON-array string is parsed). Each item is its own event, `{ item, index, total }`, and runs every downstream action on its own, in parallel with the others. maxItems 1 to 1,000 (default 100); over it, `overMax: "fail"` (default) or `"truncate"`. An empty list stops with a warning. One billable action per split.
+- `list` is usually one `{{ }}` tag resolving to an array. Anything else renders and is parsed as JSON: a literal `"[1, 2]"`, or `"[{{ a.id }}, {{ b.name | json }}]"` (quote text with `| json`). A JSON-array string from a tag is parsed too. Each item is its own event, `{ item, index, total }`, and runs every downstream action on its own, in parallel with the others. maxItems 1 to 1,000 (default 100); over it, `overMax: "fail"` (default) or `"truncate"`. An empty list stops with a warning. One billable action per split.
 
 ```json
 { "op": "add_action", "type": "implode", "name": "Join", "after": "summarise",
