@@ -119,16 +119,16 @@ Per-item work over a list, and batches. Full details: `get_reference` topic `lis
   "config": { "list": "{{ fetch_issues.body.data.issues.nodes }}", "maxItems": 200 } }
 ```
 
-- `list` is usually one `{{ }}` tag resolving to an array. Anything else renders and is parsed as JSON: a literal `"[1, 2]"`, or `"[{{ a.id }}, {{ b.name | json }}]"` (quote text with `| json`). A JSON-array string from a tag is parsed too. Each item is its own event, `{ item, index, total }`, and runs every downstream action on its own, in parallel with the others. maxItems 1 to 1,000 (default 100); over it, `overMax: "fail"` (default) or `"truncate"`. An empty list stops with a warning. One billable action per split.
+- `list` is usually one `{{ }}` tag resolving to an array. Anything else renders and is parsed as JSON: a literal `"[1, 2]"`, or `"[{{ a.id }}, {{ b.name | json }}]"` (quote text with `| json`). A JSON-array string from a tag is parsed too. Each item is its own event, `{ id, item, index, total }` (`id`: a UUID shared by one split's items, new each run of the Explode), and runs every downstream action on its own, in parallel with the others. maxItems 1 to 1,000 (default 100); over it, `overMax: "fail"` (default) or `"truncate"`. An empty list stops with a warning. One billable action per split.
 
 ```json
 { "op": "add_action", "type": "implode", "name": "Join", "after": "summarise",
-  "config": { "key": "{{ execution.id }}", "item": "{{ summarise.text }}", "size": "{{ split.total }}", "windowSeconds": 300 } }
+  "config": { "key": "{{ split.id }}", "item": "{{ summarise.text }}", "size": "{{ split.total }}", "windowSeconds": 300 } }
 ```
 
 - Implode collects events into a batch per `key` (optional; across runs, like Distinct's state) and closes it at `size` items (a number up to 1,000, or Liquid) or `windowSeconds` (1 to 86400, default 60) after its first event. `item` defaults to the upstream output; one `{{ }}` tag keeps its type. Items must fit in 1 MB together.
 - Output of the one event that goes on: `{ key, items, count, closed_by, opened_at, closed_at }`. On time, the event that opened the batch goes on (its run waits, shown as Waiting); on size, the event that filled it does. Every other event adds its item and stops. Downstream, other runs' data is only in `items`.
-- To join an Explode in the same run, key on `{{ execution.id }}` and set size to `{{ split.total }}`. For a digest across runs, set only a window.
+- To join an Explode, key on `{{ split.id }}` and set size to `{{ split.total }}`. For a digest across runs, set only a window.
 
 ## HTTP
 
