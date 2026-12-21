@@ -4,7 +4,7 @@
 
 ## Slugs and Liquid
 
-- Name actions in Title Case with spaces, such as `Linear Issue` or `Build Prompt`. The editor shows the name. Fabrik derives the slug from it, and the slug is how Liquid reads the output: `Build Prompt` → `{{ build_prompt.text }}`. Never pass a snake_case slug as the name. `after`, `connect` and `update_action` take the slug. Without a name, an action is named after its type (`Implode` → `implode`, `Transform` → `transform`), numbered when taken (`Implode 2` → `implode_2`).
+- Name actions in Title Case with spaces, such as `Linear Issue` or `Build Prompt`. The editor shows the name. Fabrik derives the slug from it, and the slug is how Liquid reads the output: `Build Prompt` → `{{ build_prompt.text }}`. Never pass a snake_case slug as the name. `after`, `connect` and `update_action` take the slug. Without a name, an action is named after its type (`Gather` → `gather`, `Transform` → `transform`), numbered when taken (`Gather 2` → `gather_2`).
 - The listener's slug reads the incoming request: `{{ linear_issue.body.data.title }}`, `{{ linear_issue.headers.linear_event }}`.
 - A pulse's slug reads its tick: `{{ every_morning.scheduled_at }}` and `fired_at`, ISO 8601 UTC strings.
 - Outputs: HTTP `{ status, headers, body }`; LLM text `{ text }` or the JSON object (agent mode adds `turns` and `stop_reason`); Liquid text `{ text }` or the JSON object; condition `{ result, reason? }`, or `{ case, reason? }` with cases.
@@ -110,25 +110,25 @@ Mid-flow actions that keep state per workflow, per branch (or main), per action 
 
 - Meter output: `{ waited_ms }`. `pace` is `even` by default (one slot every window / requests, strict arrival order) or `window` (a window's events pass together). `queue` waits for a slot up to 24 hours and maxWaitSeconds; the wait doesn't count against the run's 15 minutes, and other runs keep going. `drop` stops at once. A stopped event emits nothing and carries a warning. Optional `key` (Liquid) gives each value its own limit.
 
-## Explode and Implode
+## Scatter and Gather
 
 Per-item work over a list, and batches. Full details: `get_reference` topic `lists`.
 
 ```json
-{ "op": "add_action", "type": "explode", "name": "Split", "after": "fetch_issues",
+{ "op": "add_action", "type": "scatter", "name": "Split", "after": "fetch_issues",
   "config": { "list": "{{ fetch_issues.body.data.issues.nodes }}", "maxItems": 200 } }
 ```
 
-- `list` is usually one `{{ }}` tag resolving to an array. Anything else renders and is parsed as JSON: a literal `"[1, 2]"`, or `"[{{ a.id }}, {{ b.name | json }}]"` (quote text with `| json`). A JSON-array string from a tag is parsed too. Each item is its own event, `{ id, item, index, total }` (`id`: a UUID shared by one split's items, new each run of the Explode), and runs every downstream action on its own, in parallel with the others. maxItems 1 to 1,000 (default 100); over it, `overMax: "fail"` (default) or `"truncate"`. An empty list stops with a warning. One billable action per split.
+- `list` is usually one `{{ }}` tag resolving to an array. Anything else renders and is parsed as JSON: a literal `"[1, 2]"`, or `"[{{ a.id }}, {{ b.name | json }}]"` (quote text with `| json`). A JSON-array string from a tag is parsed too. Each item is its own event, `{ id, item, index, total }` (`id`: a UUID shared by one split's items, new each run of the Scatter), and runs every downstream action on its own, in parallel with the others. maxItems 1 to 1,000 (default 100); over it, `overMax: "fail"` (default) or `"truncate"`. An empty list stops with a warning. One billable action per split.
 
 ```json
-{ "op": "add_action", "type": "implode", "name": "Join", "after": "summarise",
+{ "op": "add_action", "type": "gather", "name": "Join", "after": "summarise",
   "config": { "key": "{{ split.id }}", "item": "{{ summarise.text }}", "size": "{{ split.total }}", "windowSeconds": 300 } }
 ```
 
-- Implode collects events into a batch per `key` (optional; across runs, like Distinct's state) and closes it at `size` items (a number up to 1,000, or Liquid) or `windowSeconds` (1 to 86400) after its first event. Set at least one of `size` and `windowSeconds` (`missing_close` otherwise); with size and no window there's no cap: every event stops until one fills the batch, however long that takes, unless someone releases it in the app, which starts a new run at the Implode (`closed_by: "released"`). `item` is required (`missing_item`); one `{{ }}` tag keeps its type. Items must fit in 1 MB together.
+- Gather collects events into a batch per `key` (optional; across runs, like Distinct's state) and closes it at `size` items (a number up to 1,000, or Liquid) or `windowSeconds` (1 to 86400) after its first event. Set at least one of `size` and `windowSeconds` (`missing_close` otherwise); with size and no window there's no cap: every event stops until one fills the batch, however long that takes, unless someone releases it in the app, which starts a new run at the Gather (`closed_by: "released"`). `item` is required (`missing_item`); one `{{ }}` tag keeps its type. Items must fit in 1 MB together.
 - Output of the one event that goes on: `{ key, items, count, closed_by, opened_at, closed_at }`. On time, the event that opened the batch goes on (its run waits, shown as Waiting); on size, the event that filled it does. Every other event adds its item and stops. Downstream, other runs' data is only in `items`.
-- To join an Explode, key on `{{ split.id }}` and set size to `{{ split.total }}`. For a digest across runs, set only a window.
+- To join a Scatter, key on `{{ split.id }}` and set size to `{{ split.total }}`. For a digest across runs, set only a window.
 
 ## HTTP
 
