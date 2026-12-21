@@ -126,7 +126,7 @@ Per-item work over a list, and batches. Full details: `get_reference` topic `lis
   "config": { "key": "{{ split.id }}", "item": "{{ summarise.text }}", "size": "{{ split.total }}", "windowSeconds": 300 } }
 ```
 
-- Implode collects events into a batch per `key` (optional; across runs, like Distinct's state) and closes it at `size` items (a number up to 1,000, or Liquid) or `windowSeconds` (1 to 86400, default 60) after its first event. `item` defaults to the upstream output; one `{{ }}` tag keeps its type. Items must fit in 1 MB together.
+- Implode collects events into a batch per `key` (optional; across runs, like Distinct's state) and closes it at `size` items (a number up to 1,000, or Liquid) or `windowSeconds` (1 to 86400) after its first event. Set at least one of `size` and `windowSeconds` (`missing_close` otherwise); with size and no window it waits up to 24 hours. `item` is required (`missing_item`); one `{{ }}` tag keeps its type. Items must fit in 1 MB together.
 - Output of the one event that goes on: `{ key, items, count, closed_by, opened_at, closed_at }`. On time, the event that opened the batch goes on (its run waits, shown as Waiting); on size, the event that filled it does. Every other event adds its item and stops. Downstream, other runs' data is only in `items`.
 - To join an Explode, key on `{{ split.id }}` and set size to `{{ split.total }}`. For a digest across runs, set only a window.
 
