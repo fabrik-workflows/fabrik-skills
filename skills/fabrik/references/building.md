@@ -4,7 +4,7 @@
 
 ## Slugs and Liquid
 
-- Name actions in Title Case with spaces, such as `Linear Issue` or `Build Prompt`. The editor shows the name. Fabrik derives the slug from it, and the slug is how Liquid reads the output: `Build Prompt` → `{{ build_prompt.text }}`. Never pass a snake_case slug as the name. `after`, `connect` and `update_action` take the slug.
+- Name actions in Title Case with spaces, such as `Linear Issue` or `Build Prompt`. The editor shows the name. Fabrik derives the slug from it, and the slug is how Liquid reads the output: `Build Prompt` → `{{ build_prompt.text }}`. Never pass a snake_case slug as the name. `after`, `connect` and `update_action` take the slug. Without a name, an action is named after its type (`Implode` → `implode`, `Transform` → `transform`), numbered when taken (`Implode 2` → `implode_2`).
 - The listener's slug reads the incoming request: `{{ linear_issue.body.data.title }}`, `{{ linear_issue.headers.linear_event }}`.
 - A pulse's slug reads its tick: `{{ every_morning.scheduled_at }}` and `fired_at`, ISO 8601 UTC strings.
 - Outputs: HTTP `{ status, headers, body }`; LLM text `{ text }` or the JSON object (agent mode adds `turns` and `stop_reason`); Liquid text `{ text }` or the JSON object; condition `{ result, reason? }`, or `{ case, reason? }` with cases.

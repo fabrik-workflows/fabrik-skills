@@ -5,7 +5,7 @@ description: Decide whether one service's event can trigger an action in another
 
 # Fabrik
 
-Fabrik connects services: an incoming webhook starts a run, optional Liquid transforms, conditions and LLM steps shape the data, and HTTP requests call out. An LLM step in agent mode can also call tools in other apps through the organisation's connectors (MCP servers). Workflows are edited on branches, tested against real or hand-written events, and merged to production.
+Fabrik connects services: an incoming webhook starts a run, optional transforms, conditions and LLM steps shape the data, and HTTP requests call out. An LLM step in agent mode can also call tools in other apps through the organisation's connectors (MCP servers). Workflows are edited on branches, tested against real or hand-written events, and merged to production.
 
 The `fabrik` MCP server (`https://app.fbrk.cloud/api/mcp`) does everything below. If its tools aren't available, answer feasibility questions from this skill and tell the person how to connect: `claude mcp add --transport http fabrik https://app.fbrk.cloud/api/mcp`.
 
