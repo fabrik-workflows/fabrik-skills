@@ -7,7 +7,7 @@
 - Name actions in Title Case with spaces, such as `Linear Issue` or `Build Prompt`. The editor shows the name. Fabrik derives the slug from it, and the slug is how Liquid reads the output: `Build Prompt` → `{{ build_prompt.text }}`. Never pass a snake_case slug as the name. `after`, `connect` and `update_action` take the slug.
 - The listener's slug reads the incoming request: `{{ linear_issue.body.data.title }}`, `{{ linear_issue.headers.linear_event }}`.
 - A pulse's slug reads its tick: `{{ every_morning.scheduled_at }}` and `fired_at`, ISO 8601 UTC strings.
-- Outputs: HTTP `{ status, headers, body }`; LLM text `{ text }` or the JSON object (agent mode adds `turns` and `stop_reason`); Liquid text `{ text }` or the JSON object; condition `{ result, reason? }`.
+- Outputs: HTTP `{ status, headers, body }`; LLM text `{ text }` or the JSON object (agent mode adds `turns` and `stop_reason`); Liquid text `{ text }` or the JSON object; condition `{ result, reason? }`, or `{ case, reason? }` with cases.
 - Env vars: `{{ env.KEY }}`. Run data: `{{ execution.mode }}`, `{{ workflow.name }}`.
 - An action only sees its ancestors. Referencing an action on another path renders empty with a warning.
 - Unknown slugs and env vars missing from the run's environment fail the action. Optional fields: `{{ x.y | default: "" }}`.
@@ -38,9 +38,29 @@ One call, all or nothing. Later ops can refer to actions added earlier by their 
 - Put a key in a header that reads an env var, as above. On a non-template HTTP action, `auth` of kind `bearer` or `header` is saved as that header row, and `get_graph` shows it there. Only `basic` auth and template actions keep `auth`. A header that reads `env.` is dropped on a redirect to another origin.
 - `update_action` deep-merges `config`: objects merge, arrays and values replace, `null` removes a key. Pass `replace_config: true` to swap the whole config.
 - Give each action a short `description` on `add_action` or `update_action` saying what it's for, e.g. "Posts the summary to #support.". The panel shows it under the name. An empty string removes it.
-- Edges from a condition need `"handle": "true"` or `"false"`, in `connect` or `add_action`.
+- Edges from a condition need `"handle": "true"` or `"false"`, in `connect` or `add_action`. A condition with cases takes a case `id` or `"else"` instead.
 - Pass `updated_at` from `get_graph` when the person may also be editing in the app.
 - The result lists problems. Fix errors; warnings about lineage usually mean a reference to an action on another path.
+
+## Condition cases
+
+Route on several named paths with one condition, instead of a chain of conditions or an if/elsif in Liquid. Give it 2 to 8 `cases`; Else is built in and takes what matches none.
+
+```json
+{ "op": "add_action", "type": "condition", "name": "Route", "after": "hook",
+  "config": { "cases": [
+    { "id": "bug", "name": "Bug Report", "group": { "kind": "group", "combinator": "and",
+      "items": [{ "kind": "check", "left": "{{ hook.body.type }}", "operator": "eq", "right": "bug" }] } },
+    { "id": "question", "name": "Question", "group": { "kind": "group", "combinator": "and",
+      "items": [{ "kind": "check", "left": "{{ hook.body.type }}", "operator": "eq", "right": "question" }] } }
+  ] } }
+{ "op": "add_action", "type": "http", "name": "File Bug", "after": "route", "handle": "bug", "config": { "url": "https://api.example.org/bugs" } }
+```
+
+- Checked top to bottom; the first match wins. Output `{ case }`: the case's name, or `"Else"`.
+- `id` is the edge handle: lower case, digits and underscores, not true, false, repeat or else. `name` is free text, unique in the condition, not Else.
+- Judgement takes `cases: [{ id, name, description? }]` with its `question`; the model picks one or Else, and the output adds `reason`.
+- A case with no edge stops there, like false. Adding `cases` with `update_action` moves the true edge to the first case and false to Else. `cases: null` plus a `group` goes back.
 
 ## Pulse
 
