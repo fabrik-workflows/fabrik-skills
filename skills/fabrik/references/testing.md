@@ -16,7 +16,7 @@
 | - | - |
 | `send_test_request` | No real traffic yet. Build the body from the sender's documented example payload, with lower-case header names. |
 | `replay_event` `replay` on the listener | Replay a real request. `list_events` on the listener with `source: production` lists live ones, and a branch can replay them. |
-| `replay_event` on a pulse | Fire a pulse once now. Pulses don't fire on their own on branches (except the initial branch before v1). Any kind works; `replay` keeps that event's `scheduled_at`. |
+| `replay_event` on a pulse | Fire a pulse once now. Pulses don't fire on their own on branches, the initial branch included. Any kind works; `replay` keeps that event's `scheduled_at`. |
 | `replay_event` `rerun` | You changed an action's config and want to run it again on the same upstream data. |
 | `replay_event` `custom` | Test one downstream action with a hand-written output. Pass `lineage_event_id` so upstream references resolve. |
 
