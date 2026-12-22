@@ -1,6 +1,6 @@
 ---
 name: fabrik
-description: Decide whether one service's event can trigger an action in another, and build it with Fabrik, a webhook workflow tool. Use when someone asks "when X happens, can we do Y?", "can we start a Claude scheduled task when a Linear issue is created or updated?", "is there a way to post to Slack whenever a Stripe payment fails?", "can GitHub stars call our API?", "can we post a digest to Slack every weekday morning?", or any question about connecting one app's events to another app, API, LLM step or AI agent that uses tools in other apps through MCP, even if Fabrik isn't named. Also use to build, test, debug, merge or roll back a Fabrik workflow, set Fabrik environment variables, or read why a Fabrik run failed.
+description: Decide whether one service's event can trigger an action in another, and build it with Fabrik, a webhook workflow tool. Use when someone asks "when X happens, can we do Y?", "can we start a Claude scheduled task when a Linear issue is created or updated?", "is there a way to post to Slack whenever a Stripe payment fails?", "can GitHub stars call our API?", "can we post a digest to Slack every weekday morning?", or any question about connecting one app's events to another app, API, LLM step or AI agent that uses tools in other apps through MCP, even if Fabrik isn't named. Also use to build, test, debug, merge or roll back a Fabrik workflow, set Fabrik environment variables, generate, edit or publish a Fabrik template, or read why a Fabrik run failed.
 ---
 
 # Fabrik
@@ -25,14 +25,25 @@ Read [references/building.md](references/building.md) before the first `edit_gra
 
 1. `get_reference` with topic `overview` if you haven't used Fabrik in this session.
 2. `create_workflow` (new) or `create_branch` (existing). Never edit `main`.
-3. `list_env_vars`, then `set_env_var` for each key the workflow needs, named as [Naming](#naming) describes. For agent-mode LLM calls, `list_connectors` for connector IDs; if one is missing, give the person the `addConnector` link, since connectors need a person to sign in. Set secret values the way [Secret values](#secret-values) describes, so they never pass through the chat.
-4. `edit_graph` to add the listener and actions in one call, with Title Case names ([Naming](#naming)). Use `get_reference` topic `actions` for config fields.
-5. `set_action_enabled` off for actions with side effects (posting, creating, triggering) unless the person wants them to fire during tests.
-6. Test: `send_test_request` with a realistic payload from the sender's docs, or, once real traffic exists, `list_events` on the listener with `source: production` and `replay_event` one onto the branch.
-7. Read the execution that comes back. Every event shows its input, output, error and warnings. Fix with `edit_graph` and run again. Use `render_liquid` to try a template against real data before saving it.
-8. Switch side effects back on and run once end to end if the person agrees.
-9. `review_merge`, show the person what changes and any blocking checks, and merge with `merge_branch` and `confirm: true` only after they say yes. If `review_merge`'s `review.status` is `needs_owner_approval` or `changes_requested`, the workflow has an owner who isn't the person and merging needs the owner's approval: `merge_branch` merges nothing and answers `status: "blocked"` with the reason. Pass `ask` (emails) to ask the owner or others to review (no `confirm` needed). Tell the person who was asked, and call `merge_branch` again once `review.status` is `ready`.
-10. Give the person the listener URL to paste into the sender (from `get_workflow`), with the signing secret steps from [references/senders.md](references/senders.md).
+3. `list_templates`. For each app the workflow listens to or calls, use its published template if it has one ([Templates](#templates)).
+4. `list_env_vars`, then `set_env_var` for each key the workflow needs, named as [Naming](#naming) describes. For agent-mode LLM calls, `list_connectors` for connector IDs; if one is missing, give the person the `addConnector` link, since connectors need a person to sign in. Set secret values the way [Secret values](#secret-values) describes, so they never pass through the chat.
+5. `edit_graph` to add the listener and actions in one call, with Title Case names ([Naming](#naming)). Pin templates with the `template` field on `add_action`. Use `get_reference` topic `actions` for config fields.
+6. `set_action_enabled` off for actions with side effects (posting, creating, triggering) unless the person wants them to fire during tests.
+7. Test: `send_test_request` with a realistic payload from the sender's docs (on a template listener, leave out `body` to send the template's sample), or, once real traffic exists, `list_events` on the listener with `source: production` and `replay_event` one onto the branch.
+8. Read the execution that comes back. Every event shows its input, output, error and warnings. Fix with `edit_graph` and run again. Use `render_liquid` to try a template against real data before saving it.
+9. Switch side effects back on and run once end to end if the person agrees.
+10. `review_merge`, show the person what changes and any blocking checks, and merge with `merge_branch` and `confirm: true` only after they say yes. If `review_merge`'s `review.status` is `needs_owner_approval` or `changes_requested`, the workflow has an owner who isn't the person and merging needs the owner's approval: `merge_branch` merges nothing and answers `status: "blocked"` with the reason. Pass `ask` (emails) to ask the owner or others to review (no `confirm` needed). Tell the person who was asked, and call `merge_branch` again once `review.status` is `ready`.
+11. Give the person the listener URL to paste into the sender (from `get_workflow`), with the signing secret steps from [references/senders.md](references/senders.md).
+
+## Templates
+
+A template is the organisation's reviewed configuration for one app: webhook signing, delivery ID header, event types with sample payloads, and API operations with auth. Details are in [references/building.md](references/building.md#templates) and `get_reference` topic `templates`.
+
+- **Use one when it exists.** Pin a published template instead of writing signature, dedupe, event checks, URLs and auth by hand. A listener takes `template: { id, event_types }`, and an HTTP action takes `template: { id, operation }` plus body values in `config`. `get_template` with `event_type` gives the sample payload to write Liquid against.
+- **Generate one only when it's worth it.** Do it when the app will be used by more workflows than this one (or the person asks for a template), it signs webhooks or has several event types or API calls, and its docs are public and cover payloads, headers and signing. Skip it for a one-off workflow, the person's own app, a simple target like a Slack incoming webhook, or docs behind a login. Build those by hand.
+- **Ask before generating.** Each generation counts towards the organisation's 10 a day. Say why a template is worth it, then call `generate_template` and poll `get_template` with `wait_seconds`.
+- **A person reviews before publishing.** Go through the draft with the person, fix it with `edit_template`, and publish with `manage_template` and `confirm: true` once they agree. Only published versions can be pinned.
+- **Updates are adopted on a branch.** `get_graph` shows `updateAvailable` on a pinned action. Check what changes with `get_template` `compare_from`, then re-pin with `update_action` `template: { id, version }`, test and merge.
 
 ## Naming
 
@@ -73,7 +84,7 @@ Setups hold private keys and client secrets, so a person sets them up in the app
 
 ## Rules
 
-- Production changes need the person's explicit yes: `merge_branch`, `rollback`, tests on `main`, Production env values, switches on `main`, `rotate_webhook_url` and `archive_workflow`. These tools refuse without `confirm: true`.
+- Production changes need the person's explicit yes: `merge_branch`, `rollback`, tests on `main`, Production env values, switches on `main`, `rotate_webhook_url` and `archive_workflow`. So do publishing, discarding or deleting a template (`manage_template`). These tools refuse without `confirm: true`.
 - Test runs are real. HTTP and LLM actions fire unless switched off.
 - Never guess payload fields. Check the sender's docs or a real event (`get_event`) before writing Liquid against it.
 - Keep secrets in env vars and reference them as `{{ env.KEY }}`. Never paste a secret into a config field.

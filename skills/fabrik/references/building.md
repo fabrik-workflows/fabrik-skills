@@ -160,3 +160,30 @@ An LLM call with `agent` set calls tools from the organisation's connectors (rem
 - No retries (`settings.retry` is ignored). The timeout covers the whole run, 5 minutes by default.
 - Problems such as a connector that needs reconnecting show as warnings in `edit_graph` results and `review_merge`, and fail the run until fixed.
 
+## Templates
+
+Check `list_templates` before configuring a listener or HTTP action for a named app. Pin a published version when there is one. Pinning copies the template into the action's config: signature, dedupe and event type checks on a listener; method, URL, auth and body field defaults on an HTTP action.
+
+```json
+{ "op": "add_action", "type": "listener", "name": "Linear Issue",
+  "template": { "id": "tpl_…", "event_types": ["issue_created", "issue_updated"] } },
+{ "op": "add_action", "type": "http", "name": "Comment On Issue", "after": "linear_issue",
+  "template": { "id": "tpl_…", "operation": "createComment" },
+  "config": { "body": { "mode": "json", "template": {
+    "issueId": "{{ linear_issue.body.data.id }}", "body": "Triaged." } } } }
+```
+
+- `version` defaults to the latest published one. `event_types` defaults to every event type, and on re-pin to the ones already pinned. `operation` is required for a new HTTP pin.
+- `config` applies after the template. Use it for body values, or for a workflow's own signing secret key (`"signature": { "secretEnv": "LINEAR_TRIAGE_WEBHOOK_SECRET" }`) when the sender gives each webhook its own secret. Re-pinning restores the template's key.
+- The app hides listener conditions on a template listener, so put extra filtering in a Condition action after it.
+- `get_template` with `event_type` returns the sample payload and schema. With `operation` it returns the full body schema, and `envVars` shows which keys are set in Preview and Production.
+- `update_action` with `template: { id, version }` adopts a newer version and keeps the pinned event types or operation. `template: { id, event_types: [...] }` switches event types. `template: null` detaches and keeps everything filled in.
+- Only published versions can be pinned.
+
+### Generating and editing
+
+- `generate_template` with `docs_urls` (webhook docs first, plus API pages if you'll call the API). It takes a few minutes; poll `get_template` with `wait_seconds: 60`. A failed generation's `error` and `steps` say what the docs lacked, and it doesn't count towards the daily limit.
+- `edit_template` changes the draft with ops: `set_signature`, `set_delivery_id`, `set_event_type`, `remove_event_type`, `set_outgoing`, `remove_outgoing`, `set_operation` and `remove_operation`. The set ops merge by key or add a new item. Field names match what `get_template` returns (`discriminator`, `samplePayload`, `schema`, `baseUrl`, `bodySchema`, `secretEnv`, `tokenEnv`).
+- Never change or remove a key that workflows pin. `get_template`'s `versions` lists the workflows on each version.
+- A discriminator in the simple form `field == "value" && other == "value"` becomes listener checks. Anything else adds none, so the listener accepts every request.
+- `manage_template` with `publish`, `discard_draft` or `delete` needs `confirm: true` after the person agrees. `cancel_generation` doesn't.
