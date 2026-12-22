@@ -3,7 +3,7 @@
 ## The shape Fabrik runs
 
 ```
-(webhook listener | pulse) → [liquid transform | condition | llm call]* → http request(s)
+(listener | pulse) → [liquid transform | condition | llm call]* → http request(s)
 ```
 
 - **Triggers:** incoming HTTP requests, or a schedule. Each listener has its own URL, `https://webhooks.fbrk.cloud/<org>/<wh_…>`. A pulse fires every N minutes, hours or days (lined up with UTC), or on a five-field cron expression in a timezone, within about a minute of its time; one minute is the finest. Pulses fire on production only, never on branches. A workflow can have several listeners and pulses.
