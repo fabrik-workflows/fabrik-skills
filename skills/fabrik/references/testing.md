@@ -27,6 +27,7 @@ All of them wait up to `wait_seconds` (default 30) and return the execution.
 - `status`: `succeeded`, `partial` (some path failed), `failed`, `filtered` (listener conditions didn't match; see `conditionsTrace`), `running` (call `get_execution` with `wait_seconds`), `unpaid` (the organisation was paused for billing, the listener answered `402` and nothing ran; an owner or admin can replay it from Billing after paying).
 - Each event: `action`, `status` (`succeeded`, `failed`, `disabled`), `handle` on conditions, `input` (fields after Liquid), `output`, `error`, `warnings`.
 - `disabled` means the action's switch is off on that deployment; the path stopped there on purpose.
+- `stops`: paths that ended with nothing to pass on, so they have no event: a Scatter with an empty list, or a Meter that dropped the event. Each has `action`, `parent` (the event whose path ended) and `reason`. That is success, not failure.
 - A condition that took `false`, or a case, with nothing on that edge ends the path quietly. That is success, not failure. A case condition's `handle` is the case `id` or `else`.
 - Large payloads are truncated; `get_event` returns one in full.
 

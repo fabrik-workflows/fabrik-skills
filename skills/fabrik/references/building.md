@@ -108,7 +108,7 @@ Mid-flow actions that keep state per workflow, per branch (or main), per action 
   "config": { "requests": 5, "windowSeconds": 60, "pace": "even", "overLimit": "queue", "maxWaitSeconds": 120 } }
 ```
 
-- Meter output: `{ waited_ms }`. `pace` is `even` by default (one slot every window / requests, strict arrival order) or `window` (a window's events pass together). `queue` waits for a slot up to 24 hours and maxWaitSeconds; the wait doesn't count against the run's 15 minutes, and other runs keep going. `drop` stops at once. A stopped event emits nothing and carries a warning. Optional `key` (Liquid) gives each value its own limit.
+- Meter output: `{ waited_ms }`. `pace` is `even` by default (one slot every window / requests, strict arrival order) or `window` (a window's events pass together). `queue` waits for a slot up to 24 hours and maxWaitSeconds; the wait doesn't count against the run's 15 minutes, and other runs keep going. `drop` stops at once. A stopped event writes no event at the Meter; `get_execution` lists it under `stops` with the reason. Optional `key` (Liquid) gives each value its own limit.
 
 ## Scatter and Gather
 
@@ -119,7 +119,7 @@ Per-item work over a list, and batches. Full details: `get_reference` topic `lis
   "config": { "list": "{{ fetch_issues.body.data.issues.nodes }}", "maxItems": 200 } }
 ```
 
-- `list` is usually one `{{ }}` tag resolving to an array. Anything else renders and is parsed as JSON: a literal `"[1, 2]"`, or `"[{{ a.id }}, {{ b.name | json }}]"` (quote text with `| json`). A JSON-array string from a tag is parsed too. Each item is its own event, `{ id, item, index, total }` (`id`: a UUID shared by one split's items, new each run of the Scatter), and runs every downstream action on its own, in parallel with the others. maxItems 1 to 1,000 (default 100); over it, `overMax: "fail"` (default) or `"truncate"`. An empty list stops with a warning. One billable action per split.
+- `list` is usually one `{{ }}` tag resolving to an array. Anything else renders and is parsed as JSON: a literal `"[1, 2]"`, or `"[{{ a.id }}, {{ b.name | json }}]"` (quote text with `| json`). A JSON-array string from a tag is parsed too. Each item is its own event, `{ id, item, index, total }` (`id`: a UUID shared by one split's items, new each run of the Scatter), and runs every downstream action on its own, in parallel with the others. maxItems 1 to 1,000 (default 100); over it, `overMax: "fail"` (default) or `"truncate"`. An empty list stops there with no event; `get_execution` lists it under `stops`. One billable action per split, empty or not.
 
 ```json
 { "op": "add_action", "type": "gather", "name": "Join", "after": "summarise",
