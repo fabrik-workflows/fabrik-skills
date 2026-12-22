@@ -35,7 +35,7 @@ One call, all or nothing. Later ops can refer to actions added earlier by their 
 }
 ```
 
-- Put a key in a header that reads an env var, as above. On a non-template HTTP action, `auth` of kind `bearer` or `header` is saved as that header row, and `get_graph` shows it there. Only `basic` auth and template actions keep `auth`. A header that reads `env.` is dropped on a redirect to another origin.
+- Put a key in a header that reads an env var, as above. `auth` of kind `bearer` or `header` is saved as that header row, on template actions too, and `get_graph` shows it there. Only `basic` auth keeps `auth`. A header that reads `env.` is dropped on a redirect to another origin.
 - `update_action` deep-merges `config`: objects merge, arrays and values replace, `null` removes a key. Pass `replace_config: true` to swap the whole config.
 - Give each action a short `description` on `add_action` or `update_action` saying what it's for, e.g. "Posts the summary to #support.". The panel shows it under the name. An empty string removes it.
 - Edges from a condition need `"handle": "true"` or `"false"`, in `connect` or `add_action`. A condition with cases takes a case `id` or `"else"` instead.
@@ -196,7 +196,8 @@ Check `list_templates` before configuring a listener or HTTP action for a named 
 ```
 
 - `version` defaults to the latest published one. `event_types` defaults to every event type, and on re-pin to the ones already pinned. `operation` is required for a new HTTP pin.
-- `config` applies after the template. Use it for body values, or for a workflow's own signing secret key (`"signature": { "secretEnv": "LINEAR_TRIAGE_WEBHOOK_SECRET" }`) when the sender gives each webhook its own secret. Re-pinning restores the template's key.
+- `config` applies after the template. Use it for body values.
+- A template only suggests env var keys. A new pin pre-fills the listener's `signature.secretEnv` and the HTTP action's auth header (`Authorization: Bearer {{ env.SLACK_BOT_TOKEN }}`). The action owns them after that: point one at another variable with `config`, such as `"signature": { "secretEnv": "LINEAR_TRIAGE_WEBHOOK_SECRET" }` or a header reading `{{ env.SLACK_ALERTS_BOT_TOKEN }}` for a second bot. Re-pins and updates keep them. Switching to another template drops the old credential headers.
 - A template listener takes no `conditions` of its own. The app doesn't show them and `edit_graph` refuses them. Filter further with a Condition action right after it:
 
   ```json
@@ -207,7 +208,7 @@ Check `list_templates` before configuring a listener or HTTP action for a named 
 
   Connect the next action from it with `handle: "true"`.
 - If `get_graph`'s `templates` shows `ownConditions` on a listener, move those checks into a Condition action, then clear them with `update_action` and `config: { conditions: null }`. That keeps the event type checks.
-- `get_template` with `event_type` returns the sample payload and schema. With `operation` it returns the full body schema, and `envVars` shows which keys are set in Preview and Production.
+- `get_template` with `event_type` returns the sample payload and schema. With `operation` it returns the full body schema. Missing env var values show in `get_graph` problems, as for any `env.` reference.
 - `update_action` with `template: { id, version }` adopts a newer version and keeps the pinned event types or operation. `template: { id, event_types: [...] }` switches event types. `template: null` detaches and keeps everything filled in.
 - Only published versions can be pinned.
 
