@@ -16,7 +16,7 @@
 | Want | How |
 | - | - |
 | "Every morning", "every 5 minutes", "weekdays at 9" | A pulse. Interval for every N minutes, hours or days; cron with a timezone for a local time of day. |
-| React only to some events | Listener conditions on the payload or headers. Filtered requests are logged, nothing runs. |
+| React only to some events | Listener conditions on the payload or headers. Filtered requests are logged, nothing runs. On a template listener, pick event types, and filter further with a Condition action after it. |
 | Only react to a specific change ("when the status changes to Done") | Condition on the new value and on the sender's "previous values" field (Linear `updatedFrom`, GitHub `changes`). |
 | Call an API that needs data from another API first | Two HTTP actions in sequence; the second reads `{{ first.body.… }}`. |
 | Summarise, classify or extract | LLM call, JSON mode with a schema, then use the fields downstream. |

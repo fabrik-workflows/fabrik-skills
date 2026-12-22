@@ -89,6 +89,7 @@ A root action that starts runs on a schedule. Nothing connects into it.
 - `left` is usually one `{{ }}` tag, such as `"{{ linear.body.data.labelIds }}"`. It keeps its type, so `contains` on an array checks membership. Text or several tags, like `"{{ a }}-{{ b }}"`, render as text. A field with no tag, or a comparison inside the tag, fails validation (`invalid_check_field`) and the check fails at run time.
 - `right` is a Liquid template: `"{{ env.LINEAR_ROUTINE_LABEL_ID }}"`.
 - Put filters that decide whether anything should run on the listener (`config.conditions`), so filtered requests are logged and never run. Use a Condition action to branch mid-flow.
+- A listener pinned to a template is the exception: its event types are its only filter. Put other checks in a Condition action right after it (see [Templates](#templates)).
 - Listeners have no rate limit or ordering key: every accepted request starts at once, and runs don't wait for each other. Shape throughput with a Meter downstream.
 - `judgement` mode asks an LLM: `{ "mode": "judgement", "provider": "anthropic", "model": "claude-haiku-5-5", "apiKeyEnv": "ANTHROPIC_API_KEY", "question": "Is this a bug report? {{ issue.body.data.description }}" }`.
 
@@ -175,7 +176,16 @@ Check `list_templates` before configuring a listener or HTTP action for a named 
 
 - `version` defaults to the latest published one. `event_types` defaults to every event type, and on re-pin to the ones already pinned. `operation` is required for a new HTTP pin.
 - `config` applies after the template. Use it for body values, or for a workflow's own signing secret key (`"signature": { "secretEnv": "LINEAR_TRIAGE_WEBHOOK_SECRET" }`) when the sender gives each webhook its own secret. Re-pinning restores the template's key.
-- The app hides listener conditions on a template listener, so put extra filtering in a Condition action after it.
+- A template listener takes no `conditions` of its own. The app doesn't show them and `edit_graph` refuses them. Filter further with a Condition action right after it:
+
+  ```json
+  { "op": "add_action", "type": "condition", "name": "Web Repo Only", "after": "receive_pr_event",
+    "config": { "group": { "kind": "group", "combinator": "and", "items": [
+      { "kind": "check", "left": "{{ receive_pr_event.body.repository.name }}", "operator": "eq", "right": "web" } ] } } }
+  ```
+
+  Connect the next action from it with `handle: "true"`.
+- If `get_graph`'s `templates` shows `ownConditions` on a listener, move those checks into a Condition action, then clear them with `update_action` and `config: { conditions: null }`. That keeps the event type checks.
 - `get_template` with `event_type` returns the sample payload and schema. With `operation` it returns the full body schema, and `envVars` shows which keys are set in Preview and Production.
 - `update_action` with `template: { id, version }` adopts a newer version and keeps the pinned event types or operation. `template: { id, event_types: [...] }` switches event types. `template: null` detaches and keeps everything filled in.
 - Only published versions can be pinned.
