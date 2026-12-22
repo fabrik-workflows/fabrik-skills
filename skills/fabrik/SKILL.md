@@ -37,11 +37,12 @@ Read [references/building.md](references/building.md) before the first `edit_gra
 
 ## Templates
 
-A template is the organisation's reviewed configuration for one app: webhook signing, delivery ID header, event types with sample payloads, and API operations with auth. Details are in [references/building.md](references/building.md#templates) and `get_reference` topic `templates`.
+A template is reviewed configuration for one app: webhook signing, delivery ID header, event types with sample payloads, and API operations with auth. `list_templates` returns the organisation's own templates and Fabrik's official ones for popular apps. Details are in [references/building.md](references/building.md#templates) and `get_reference` topic `templates`.
 
 - **Use one when it exists.** Pin a published template instead of writing signature, dedupe, event checks, URLs and auth by hand. A listener takes `template: { id, event_types }`, and an HTTP action takes `template: { id, operation }` plus body values in `config`. `get_template` with `event_type` gives the sample payload to write Liquid against.
 - **A template listener filters by event type only.** Never give it `conditions` of its own: the app doesn't show them and `edit_graph` refuses them. Put other filtering (a repository, a label, a sender) in a Condition action right after the listener, and connect the rest of the workflow to its `true` handle.
-- **Generate one only when it's worth it.** Do it when the app will be used by more workflows than this one (or the person asks for a template), it signs webhooks or has several event types or API calls, and its docs are public and cover payloads, headers and signing. Skip it for a one-off workflow, the person's own app, a simple target like a Slack incoming webhook, or docs behind a login. Build those by hand.
+- **Official templates are read-only.** Pin them like your own. One from another organisation has `readOnly: true`. To change it, `manage_template` `duplicate` copies it into a template of the organisation's own.
+- **Generate one only when it's worth it.** Never when an official template covers the app. Do it when the app will be used by more workflows than this one (or the person asks for a template), it signs webhooks or has several event types or API calls, and its docs are public and cover payloads, headers and signing. Skip it for a one-off workflow, the person's own app, a simple target like a Slack incoming webhook, or docs behind a login. Build those by hand.
 - **Ask before generating.** Each generation counts towards the organisation's 10 a day. Say why a template is worth it, then call `generate_template` and poll `get_template` with `wait_seconds`.
 - **A person reviews before publishing.** Go through the draft with the person, fix it with `edit_template`, and publish with `manage_template` and `confirm: true` once they agree. Only published versions can be pinned.
 - **Updates are adopted on a branch.** `get_graph` shows `updateAvailable` on a pinned action. Check what changes with `get_template` `compare_from`, then re-pin with `update_action` `template: { id, version }`, test and merge.
@@ -85,7 +86,7 @@ Setups hold private keys and client secrets, so a person sets them up in the app
 
 ## Rules
 
-- Production changes need the person's explicit yes: `merge_branch`, `rollback`, tests on `main`, Production env values, switches on `main`, `rotate_webhook_url` and `archive_workflow`. So do publishing, discarding or deleting a template (`manage_template`). These tools refuse without `confirm: true`.
+- Production changes need the person's explicit yes: `merge_branch`, `rollback`, tests on `main`, Production env values, switches on `main`, `rotate_webhook_url` and `archive_workflow`. So do publishing, discarding, deleting, `make_official` and `stop_official` on a template (`manage_template`). These tools refuse without `confirm: true`.
 - Test runs are real. HTTP and LLM actions fire unless switched off.
 - Never guess payload fields. Check the sender's docs or a real event (`get_event`) before writing Liquid against it.
 - Keep secrets in env vars and reference them as `{{ env.KEY }}`. Never paste a secret into a config field.

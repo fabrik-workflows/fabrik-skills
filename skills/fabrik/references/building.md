@@ -163,7 +163,7 @@ An LLM call with `agent` set calls tools from the organisation's connectors (rem
 
 ## Templates
 
-Check `list_templates` before configuring a listener or HTTP action for a named app. Pin a published version when there is one. Pinning copies the template into the action's config: signature, dedupe and event type checks on a listener; method, URL, auth and body field defaults on an HTTP action.
+Check `list_templates` before configuring a listener or HTTP action for a named app. It lists the organisation's own templates and every official one (`official: true`). Pin a published version when there is one. Pinning copies the template into the action's config: signature, dedupe and event type checks on a listener; method, URL, auth and body field defaults on an HTTP action.
 
 ```json
 { "op": "add_action", "type": "listener", "name": "Linear Issue",
@@ -197,3 +197,5 @@ Check `list_templates` before configuring a listener or HTTP action for a named 
 - Never change or remove a key that workflows pin. `get_template`'s `versions` lists the workflows on each version.
 - A discriminator in the simple form `field == "value" && other == "value"` becomes listener checks. Anything else adds none, so the listener accepts every request.
 - `manage_template` with `publish`, `discard_draft` or `delete` needs `confirm: true` after the person agrees. `cancel_generation` doesn't.
+- An official template from another organisation has `publisher` and `readOnly: true`. You can pin it, read it and test with its samples, but not edit, regenerate, publish or delete it. `manage_template` `duplicate` (no confirm) copies its latest version into a new template of the organisation's own, published as v1. Its env var keys are shared; each organisation sets its own values.
+- In an official organisation, owners and admins share a template with `make_official` and stop with `stop_official`, both with `confirm: true`. `stop_official` and `delete` are blocked while other organisations' workflows pin it. Publishing an official template needs owner or admin.
