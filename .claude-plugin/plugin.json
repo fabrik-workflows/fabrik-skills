@@ -1,6 +1,6 @@
 {
   "name": "fabrik",
-  "version": "1.25.1",
+  "version": "1.26.0",
   "description": "Answer 'when X happens, can we do Y?' and build, test and ship Fabrik webhook workflows end to end through Fabrik's MCP server.",
   "author": { "name": "Fabrik" },
   "homepage": "https://fbrk.cloud",

@@ -179,6 +179,7 @@ For human-in-the-loop choices. A linked listener has no webhook URL; links the w
 - Each choice gets its own path downstream; no Condition needed.
 - A click shows Continue / Cancel (`confirm: true`, the default) so link previews can't start runs, then a plain thanks page. Links can be used again, and one choice doesn't switch off the other: guard with a Distinct if repeats matter.
 - The listener's output is `{ origin, clicked_at }`. `origin` holds the asking run's data by slug: `{{ approve.origin.post_approval.body.ts }}`, `{{ approve.origin.github_pr.body.pull_request.number }}`.
+- That data is also inherited as if the link were an edge, so downstream actions can write `{{ post_approval.body.ts }}` or `{{ github_pr.body.pull_request.number }}` directly. The new run's own actions win a slug clash, and chained links pass inherited data on. With several linking actions, a slug only some of them have warns as `partial_lineage`.
 - `expiryDays` 1–30, default 7. Links from a branch run on its preview. Test with `send_test_request` and a body shaped like the output.
 
 ## Templates
