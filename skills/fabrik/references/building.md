@@ -101,7 +101,7 @@ Mid-flow actions that keep state per workflow, per branch (or main), per action 
   "config": { "key": "{{ linear_issue.body.data.id }}", "limit": 1, "windowSeconds": 86400 } }
 ```
 
-- Distinct output: `{ key, count, repeat, first_seen_at }`. Passing events go out plain edges. Repeats stop with a warning, unless `allowRepeats: true`; then connect a second edge with `handle: "repeat"` (turn allowRepeats on first, or edit_graph refuses the edge).
+- Distinct output: `{ key, count, repeat, first_seen_at }`. Passing events go out plain edges. Repeats stop with no event (`get_execution` lists them under `stops`, with the count), unless `allowRepeats: true`; then connect a second edge with `handle: "repeat"` (turn allowRepeats on first, or edit_graph refuses the edge).
 
 ```json
 { "op": "add_action", "type": "meter", "name": "Pace Linear", "after": "build_prompt",
