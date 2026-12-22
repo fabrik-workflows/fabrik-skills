@@ -161,6 +161,26 @@ An LLM call with `agent` set calls tools from the organisation's connectors (rem
 - No retries (`settings.retry` is ignored). The timeout covers the whole run, 5 minutes by default.
 - Problems such as a connector that needs reconnecting show as warnings in `edit_graph` results and `review_merge`, and fail the run until fixed.
 
+## Linked listeners
+
+For human-in-the-loop choices. A linked listener has no webhook URL; links the workflow sends start runs there.
+
+```json
+[
+  { "op": "add_action", "type": "listener", "name": "Approve" },
+  { "op": "add_action", "type": "listener", "name": "Reject" },
+  { "op": "connect", "from": "post_approval", "to": "approve" },
+  { "op": "connect", "from": "post_approval", "to": "reject" }
+]
+```
+
+- `connect` into a listener links it (stored as `config.link: { from, confirm, expiryDays }`); `disconnect` unlinks it. No data edge is added.
+- The linking action reads `{{ approve.url }}` and `{{ reject.url }}` in any Liquid field, such as a Slack block's button `url`. Validation warns when it links but never uses the url.
+- Each choice gets its own path downstream; no Condition needed.
+- A click shows Continue / Cancel (`confirm: true`, the default) so link previews can't start runs, then a plain thanks page. Links can be used again, and one choice doesn't switch off the other: guard with a Distinct if repeats matter.
+- The listener's output is `{ origin, clicked_at }`. `origin` holds the asking run's data by slug: `{{ approve.origin.post_approval.body.ts }}`, `{{ approve.origin.github_pr.body.pull_request.number }}`.
+- `expiryDays` 1–30, default 7. Links from a branch run on its preview. Test with `send_test_request` and a body shaped like the output.
+
 ## Templates
 
 Check `list_templates` before configuring a listener or HTTP action for a named app. It lists the organisation's own templates and every official one (`official: true`). Pin a published version when there is one. Pinning copies the template into the action's config: signature, dedupe and event type checks on a listener; method, URL, auth and body field defaults on an HTTP action.

@@ -28,6 +28,7 @@
 | Do something for each item in a list ("for each issue the query returns, post a comment") | An **Scatter** on the list (`{{ fetch.body.data.issues.nodes }}`, up to 1,000 items): each item runs down its own path, in parallel. Put a Meter after it for a rate-limited target. |
 | Collect per-item results back into one ("summarise all the PRs in one message") | After the per-item steps, an **Gather** with key `{{ split.id }}`, item the per-item result and size `{{ split.total }}`; its window caps the wait for items that fail. |
 | Batch events across runs ("one Slack digest every 10 minutes", "group updates per team") | An **Gather** keyed on the group, with a window of how often to send and no size, or a size to send every N. The first run in each batch waits (up to 24 hours) and goes on with all the items. |
+| Ask a person and carry on with their answer ("approve before deploying", "pick Accept or Decline") | A **linked listener** per choice. The action that messages them (Slack, email) uses `{{ approve.url }}`; each click opens a confirm page and starts a new run at that listener, with `origin` holding the asking run's data. Nothing waits, so the answer can come days later (links last up to 30 days). |
 | Answer a verification challenge | Listener response body with Liquid over the request, e.g. Slack's `{{ listener.body.challenge }}`. |
 
 ## No, in v1
