@@ -124,6 +124,31 @@ Holds each event, then sends it on. No state: every event waits on its own. Full
 - The wait doesn't count against the run's 15 minutes. While waiting the event is running and shows Waiting; in the app, Release sends it on now. Test runs wait too, so keep test delays short or release them.
 - Output: `{ waited_ms }`. One billable action per event.
 
+## Loops
+
+Connect an action back to an earlier one and the path repeats. End it with a Condition: one handle back into the loop, the other onward. This polls a job every minute until it's done:
+
+```json
+{ "ops": [
+  { "op": "add_action", "type": "listener", "name": "Job Started" },
+  { "op": "add_action", "type": "http", "name": "Check Job", "after": "job_started",
+    "config": { "method": "GET", "url": "https://api.example.org/jobs/{{ job_started.body.id }}" } },
+  { "op": "add_action", "type": "condition", "name": "Still Running", "after": "check_job",
+    "config": { "mode": "checks", "group": { "kind": "group", "combinator": "and",
+      "items": [ { "kind": "check", "left": "{{ check_job.body.status }}", "operator": "eq", "right": "running" } ] } } },
+  { "op": "add_action", "type": "delay", "name": "Wait A Minute", "after": "still_running", "handle": "true",
+    "config": { "amount": 1, "unit": "minutes" } },
+  { "op": "connect", "from": "wait_a_minute", "to": "check_job" },
+  { "op": "add_action", "type": "http", "name": "Notify", "after": "still_running", "handle": "false",
+    "config": { "method": "POST", "url": "https://hooks.example.org/done", "body": { "mode": "json", "template": { "status": "{{ check_job.body.status }}" } } } }
+] }
+```
+
+- Each pass runs the loop's actions again and is billed. Liquid reads each slug's latest pass: `Notify` sees the last `check_job`.
+- `{{ execution.iteration }}` is the action's pass on this path, from 1. Use it for page numbers, or to give up after N passes in the Condition.
+- A loop with no Condition (or Distinct) on it is warning `endless_loop`. An action can't connect to itself.
+- The loop shares the run's 15 minutes of work; Delay waits don't count, up to 24 hours. An execution may repeat actions 1,000 times in all, and the next repeat fails.
+
 ## Scatter and Gather
 
 Per-item work over a list, and batches. Full details: `get_reference` topic `lists`.
