@@ -6,6 +6,7 @@
 - On `main` with Production env vars, only with `confirm_production: true` after the person agrees.
 - Test runs skip signature checks and dedupe. Listener conditions still apply. Distinct, Meter and Gather count test runs against the branch's state. A Delay waits in test runs too; Release in the app sends it on.
 - HTTP and LLM calls are real. Switch off side effects first with `set_action_enabled`.
+- Runs follow the live graph: deleting an edge, editing or switching off an action reaches running executions from their next step. To stop a runaway loop, switch off an action in it or delete its back edge.
 - Test runs are billed like live runs. Every action that runs counts once, however many retries it took; disabled actions are free. An agent-mode LLM call counts once per turn.
 - Agent runs: `get_event` (or `get_execution` with payloads) returns `agent.turns[]`, each with the model's text, tool calls with input and output or error, and tokens. Read them to see why an agent answered as it did. `stop_reason: "max_turns"` means the limit forced the answer.
 - While billing has paused the organisation, test runs are refused with the reason. Tell the person; only an owner or admin can pay, on the Billing page.
