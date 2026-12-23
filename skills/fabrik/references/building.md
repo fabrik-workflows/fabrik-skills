@@ -111,6 +111,19 @@ Mid-flow actions that keep state per workflow, per branch (or main), per action 
 
 - Meter output: `{ waited_ms }`. `pace` is `even` by default (one slot every window / requests, strict arrival order) or `window` (a window's events pass together). `queue` waits for a slot up to 24 hours and maxWaitSeconds; the wait doesn't count against the run's 15 minutes, and other runs keep going. `drop` stops at once. A stopped event writes no event at the Meter; `get_execution` lists it under `stops` with the reason. Optional `key` (Liquid) gives each value its own limit.
 
+## Delay
+
+Holds each event, then sends it on. No state: every event waits on its own. Full details: `get_reference` topic `throughput`.
+
+```json
+{ "op": "add_action", "type": "delay", "name": "Wait Ten Minutes", "after": "linear_issue",
+  "config": { "amount": 10, "unit": "minutes" } }
+```
+
+- `amount` is a number of `unit` (`seconds`, `minutes` (default) or `hours`), 0 to 24 hours in all. Or Liquid: a number of the unit (`{{ linear_issue.body.data.snooze }}`), or an ISO 8601 time to wait until (`{{ linear_issue.body.data.dueDate }}`), which ignores the unit. A time that has passed doesn't wait, with a warning. Anything else fails the action; validation flags a literal one as `invalid_delay`.
+- The wait doesn't count against the run's 15 minutes. While waiting the event is running and shows Waiting; in the app, Release sends it on now. Test runs wait too, so keep test delays short or release them.
+- Output: `{ waited_ms }`. One billable action per event.
+
 ## Scatter and Gather
 
 Per-item work over a list, and batches. Full details: `get_reference` topic `lists`.

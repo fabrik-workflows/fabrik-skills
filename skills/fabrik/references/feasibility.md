@@ -8,7 +8,7 @@
 
 - **Triggers:** incoming HTTP requests, or a schedule. Each listener has its own URL, `https://webhooks.fbrk.cloud/<org>/<wh_…>`. A pulse fires every N minutes, hours or days (lined up with UTC), or on a five-field cron expression in a timezone, within about a minute of its time; one minute is the finest. Pulses fire on production only, never on branches. A workflow can have several listeners and pulses.
 - **Steps:** Transforms (reshape to text or JSON with Liquid), conditions (deterministic checks or an LLM yes/no), LLM calls (Anthropic or Google, with the org's own key, text or JSON-schema output; in agent mode they call connector tools in a loop) and HTTP requests (any method, JSON, form or raw body, Bearer, Basic or custom-header auth).
-- **Flow:** a DAG. Paths fan out and run in parallel. Conditions route on `true` and `false`, or on up to 8 named cases plus Else. Scatter runs each item of a list down its own path; Gather joins them back, or batches events across runs. There is no loop that repeats until something changes.
+- **Flow:** a DAG. Paths fan out and run in parallel. Conditions route on `true` and `false`, or on up to 8 named cases plus Else. Scatter runs each item of a list down its own path; Gather joins them back, or batches events across runs. Delay waits before the next step, up to 24 hours. There is no loop that repeats until something changes.
 - **Cost:** $0.40 per 1,000 actions after 2,500 free each month. Every action that runs counts once, whatever its type, so a listener → Liquid → HTTP Request workflow is 3 actions per request, and a pulse counts like a listener. Free: retries, disabled actions, and requests that never run (filtered, duplicate, rejected, rate-limited, unpaid). LLM Calls use the organisation's own key, so the provider bills those tokens directly. An agent-mode LLM call counts once per turn (each model request), up to Max turns (at most 100).
 
 ## Yes, with notes
@@ -24,6 +24,7 @@
 | Do two things at once | Two edges out of the same action. |
 | Ignore duplicate deliveries | Listener dedupe on the sender's delivery ID header. |
 | Smooth out bursts, or stay under a downstream API's limit | A **Meter** before the HTTP request: evenly spaced by default, queueing up to 24 hours (the wait doesn't count against the run's 15 minutes, and other runs keep going) or dropping, optionally per key such as per customer. Listeners have no rate limit. |
+| Wait before the next step ("check again in 10 minutes", "remind at the due time") | A **Delay**: a fixed amount of seconds, minutes or hours, or Liquid that renders a number or a time to wait until, up to 24 hours. The wait doesn't count against the run's 15 minutes. |
 | Run once per thing when the sender fires several updates ("only the first update per issue today") | A **Distinct** keyed on the entity, e.g. `{{ linear.body.data.id }}`: the first N per key in a window (up to 7 days) pass; repeats stop, or go out a `repeat` path with `allowRepeats`. |
 | Do something for each item in a list ("for each issue the query returns, post a comment") | An **Scatter** on the list (`{{ fetch.body.data.issues.nodes }}`, up to 1,000 items): each item runs down its own path, in parallel. Put a Meter after it for a rate-limited target. |
 | Collect per-item results back into one ("summarise all the PRs in one message") | After the per-item steps, an **Gather** with key `{{ split.id }}`, item the per-item result and size `{{ split.total }}`; its window caps the wait for items that fail. |
@@ -39,7 +40,7 @@
 | "Every 10 seconds" | Pulses fire at most once a minute | A webhook from the source |
 | "Only the new items since last time", beyond 7 days | Runs keep no state of their own. A pulse can fetch the list, Scatter it and put a Distinct on each item's ID, but Distinct remembers keys for at most 7 days | Within 7 days: pulse → HTTP fetch → Scatter → Distinct on the item ID. Beyond: a webhook from the source, or a target that ignores duplicates (an idempotency key, an upsert) |
 | "Check X until it's ready" | No loops or long waits | The sender's own "ready" webhook. A pulse can check X every few minutes and act when it is ready, but it acts again on every check after that |
-| "Wait 2 days, then…" | Runs get 15 minutes of work, and only a Meter or Gather can wait, for up to 24 hours | Schedule the follow-up in the target app |
+| "Wait 2 days, then…" | Runs get 15 minutes of work, and only a Meter, Gather or Delay can wait, for up to 24 hours | Schedule the follow-up in the target app |
 | "For each of 5,000 items, call…" | A Scatter splits at most 1,000 items, and all items share the run's 15 minutes of work | Page through the list in several runs (a pulse per page), or a target API that accepts a batch |
 | "Reply to the webhook with the result" | Responses are fixed per listener | Have the workflow call back to the sender's API instead |
 | A sender with no webhooks | Nothing pushes an event | A pulse that calls its API on a schedule, if acting on the same data again is fine; otherwise that app's own automation |
