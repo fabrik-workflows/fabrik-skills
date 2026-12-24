@@ -3,7 +3,7 @@
 ## Where tests run
 
 - On the branch you name, with Preview env vars and the branch's action switches.
-- On `main` with Production env vars, only with `confirm_production: true` after the person agrees.
+- On `main` with Production env vars, only with `confirm_production: true` after the person agrees. These runs record as `mode: live`, not `test`.
 - Test runs skip signature checks and dedupe. Listener conditions still apply. Distinct, Meter and Gather count test runs against the branch's state. A Delay waits in test runs too; Release in the app sends it on.
 - HTTP and LLM calls are real. Switch off side effects first with `set_action_enabled`.
 - Runs follow the live graph: deleting an edge, editing or switching off an action reaches running executions from their next step. To stop a runaway loop, switch off an action in it or delete its back edge.
@@ -51,7 +51,7 @@ All of them wait up to `wait_seconds` (default 30) and return the execution.
 ## Live traffic
 
 - Before the first merge, live requests to the initial branch's URL run that branch with Preview env vars.
-- `list_executions` with `source: production` and `mode: live` shows real runs after merging.
+- `list_executions` with `source: production` and `mode: live` shows real runs after merging, along with any tests run on `main`.
 
 ## Review before merging
 
