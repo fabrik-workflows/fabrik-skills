@@ -45,7 +45,7 @@ Set the secrets as SKILL.md › Secret values describes: pipe them into `fabrik 
       "headers": [
         { "key": "Authorization", "value": "Bearer {{ env.LINEAR_ROUTINE_TOKEN }}" },
         { "key": "anthropic-version", "value": "2023-06-01" } ],
-      "body": { "mode": "json", "template": { "text": "{{ build_prompt.text }}" } } } }
+      "body": { "mode": "json", "template": { "text": "{{ build_prompt }}" } } } }
 ]
 ```
 

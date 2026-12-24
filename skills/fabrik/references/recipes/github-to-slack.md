@@ -43,6 +43,6 @@ Set the secrets as SKILL.md › Secret values describes: pipe them into `fabrik 
 
 ## Variations
 
-- **Summarise the PR first:** add an LLM action between them with `{{ github.body.pull_request.body }}` and post its `text`.
+- **Summarise the PR first:** add an LLM action between them with `{{ github.body.pull_request.body }}` and post `{{ <its slug> }}`.
 - **Different channels per repo:** a Condition on `github.body.repository.name`, with a Slack action on each handle.
 - **Issues instead:** event `issues`, actions `opened`, `labeled`; fields under `github.body.issue`.

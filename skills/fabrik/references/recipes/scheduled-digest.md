@@ -47,7 +47,7 @@ Set the secrets as SKILL.md › Secret values describes: pipe them into `fabrik 
     "config": {
       "method": "POST",
       "url": "{{ env.PR_DIGEST_SLACK_URL }}",
-      "body": { "mode": "json", "template": { "text": "{{ summarise.text }}" } } } }
+      "body": { "mode": "json", "template": { "text": "{{ summarise }}" } } } }
 ]
 ```
 

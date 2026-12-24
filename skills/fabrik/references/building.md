@@ -4,10 +4,10 @@
 
 ## Slugs and Liquid
 
-- Name actions in Title Case with spaces, such as `Linear Issue` or `Build Prompt`. The editor shows the name. Fabrik derives the slug from it, and the slug is how Liquid reads the output: `Build Prompt` → `{{ build_prompt.text }}`. Never pass a snake_case slug as the name. `after`, `connect` and `update_action` take the slug. Without a name, an action is named after its type (`Gather` → `gather`, `Transform` → `transform`), numbered when taken (`Gather 2` → `gather_2`).
+- Name actions in Title Case with spaces, such as `Linear Issue` or `Build Prompt`. The editor shows the name. Fabrik derives the slug from it, and the slug is how Liquid reads the output: `Build Prompt` → `{{ build_prompt }}`. Never pass a snake_case slug as the name. `after`, `connect` and `update_action` take the slug. Without a name, an action is named after its type (`Gather` → `gather`, `Transform` → `transform`), numbered when taken (`Gather 2` → `gather_2`).
 - The listener's slug reads the incoming request: `{{ linear_issue.body.data.title }}`, `{{ linear_issue.headers.linear_event }}`.
 - A pulse's slug reads its tick: `{{ every_morning.scheduled_at }}` and `fired_at`, ISO 8601 UTC strings.
-- Outputs: HTTP `{ status, headers, body }`; LLM text `{ text }` or the JSON object (agent mode adds `turns` and `stop_reason`); Liquid text `{ text }` or the JSON object; condition `{ result, reason? }`, or `{ case, reason? }` with cases.
+- Outputs: HTTP `{ status, headers, body }`; LLM text → the text itself (`{{ summarise }}`), or the JSON object; agent mode → `{ text }` or the object, plus `turns` and `stop_reason`; Liquid text → the text itself (`{{ build_prompt }}`), or the JSON object; condition `{ result, reason? }`, or `{ case, reason? }` with cases.
 - Env vars: `{{ env.KEY }}`. Run data: `{{ execution.mode }}`, `{{ workflow.name }}`.
 - An action only sees its ancestors. Referencing an action on another path renders empty with a warning.
 - Unknown slugs and env vars missing from the run's environment fail the action. Optional fields: `{{ x.y | default: "" }}`.
@@ -30,7 +30,7 @@ One call, all or nothing. Later ops can refer to actions added earlier by their 
       "config": { "template": "{{ linear_issue.body.data.title }}" } },
     { "op": "add_action", "type": "http", "name": "Notify", "after": "build_prompt",
       "config": { "url": "https://…", "headers": [ { "key": "Authorization", "value": "Bearer {{ env.API_TOKEN }}" } ],
-                  "body": { "mode": "json", "template": { "text": "{{ build_prompt.text }}" } } } }
+                  "body": { "mode": "json", "template": { "text": "{{ build_prompt }}" } } } }
   ]
 }
 ```
@@ -162,7 +162,7 @@ Per-item work over a list, and batches. Full details: `get_reference` topic `lis
 
 ```json
 { "op": "add_action", "type": "gather", "name": "Join", "after": "summarise",
-  "config": { "key": "{{ split.id }}", "item": "{{ summarise.text }}", "size": "{{ split.total }}", "windowSeconds": 300 } }
+  "config": { "key": "{{ split.id }}", "item": "{{ summarise }}", "size": "{{ split.total }}", "windowSeconds": 300 } }
 ```
 
 - Gather collects events into a batch per `key` (optional; across runs, like Distinct's state) and closes it at `size` items (a number up to 1,000, or Liquid) or `windowSeconds` (1 to 86400) after its first event. Set at least one of `size` and `windowSeconds` (`missing_close` otherwise); with size and no window there's no cap: every event stops until one fills the batch, however long that takes, unless someone releases it in the app, which starts a new run at the Gather (`closed_by: "released"`). `item` is required (`missing_item`); one `{{ }}` tag keeps its type. Items must fit in 1 MB together.

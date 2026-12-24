@@ -50,7 +50,7 @@ A template is reviewed configuration for one app: webhook signing, delivery ID h
 
 ## Naming
 
-- **Actions** get short Title Case names with spaces: `Linear Issue`, `Build Prompt`, `Fire Routine`. The editor shows the name, and Fabrik derives the slug that Liquid reads from it (`Build Prompt` → `{{ build_prompt.text }}`). Never pass a snake_case slug as the name.
+- **Actions** get short Title Case names with spaces: `Linear Issue`, `Build Prompt`, `Fire Routine`. The editor shows the name, and Fabrik derives the slug that Liquid reads from it (`Build Prompt` → `{{ build_prompt }}`). Never pass a snake_case slug as the name.
 - **Env var keys are shared by every workflow in the organisation.** When a value belongs to one workflow, put that workflow in the key: `<WORKFLOW>_<THING>`, such as `LINEAR_ROUTINE_FIRE_URL`, `LINEAR_ROUTINE_TOKEN` and `LINEAR_ROUTINE_WEBHOOK_SECRET`. That covers signing secrets, fire URLs and their tokens, Slack incoming webhook URLs, and channel, label or team IDs. A generic key like `CLAUDE_ROUTINE_URL` clashes with the next workflow that fires a routine.
 - Keep a plain key only for a credential several workflows share on purpose, such as `ANTHROPIC_API_KEY` or the org's own `STRIPE_API_KEY`.
 - Check `list_env_vars` before adding a key. If it exists and `usedBy` names other workflows, reuse it only when it's the same credential. Otherwise pick a more specific key; never overwrite someone else's value.
