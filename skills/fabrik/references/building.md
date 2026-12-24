@@ -73,7 +73,7 @@ A root action that starts runs on a schedule. Nothing connects into it.
 
 - `mode: "interval"`: `{ "every": 15, "unit": "minutes" | "hours" | "days" }`, lined up with UTC (every day fires at 00:00 UTC). New pulses default to every hour.
 - `mode: "cron"`: five fields (minute hour day-of-month month day-of-week) and an IANA `timezone` (default `UTC`). Use it for a local time of day.
-- It fires on production after merging, and never on a branch. On a branch, test with `replay_event` on the pulse (any kind fires once now).
+- It fires on production after merging, and never on a branch. On a branch, test with `dispatch_event` on the pulse (any kind fires once now).
 - Ticks that can't run are skipped, not caught up: pulse or deployment off, workflow archived, billing paused, or the previous pulse run still waiting to be retried after a failed start.
 
 ## Conditions
@@ -95,7 +95,7 @@ A root action that starts runs on a schedule. Nothing connects into it.
 
 ## Distinct and Meter
 
-Mid-flow actions that keep state per workflow, per branch (or main), per action and per key. Test runs count against the branch's state, so replaying the same event repeatedly makes it a repeat. Each run counts as one billable action, stopped or not. Full details: `get_reference` topic `throughput`.
+Mid-flow actions that keep state per workflow, per branch (or main), per action and per key. Test runs count against the branch's state, so dispatching the same event repeatedly makes it a repeat. Each run counts as one billable action, stopped or not. Full details: `get_reference` topic `throughput`.
 
 ```json
 { "op": "add_action", "type": "distinct", "name": "Once Per Issue", "after": "linear_issue",

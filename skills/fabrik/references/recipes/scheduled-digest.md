@@ -56,7 +56,7 @@ The search covers the 24 hours before the tick. `%:z` writes the offset, so the 
 ## Testing
 
 - Switch off **Post to Slack** with `set_action_enabled` first.
-- Pulses don't fire on branches. Fire it once with `replay_event` on `every_morning` (kind `custom`), then read the run with `get_execution`.
+- Pulses don't fire on branches. Fire it once with `dispatch_event` on `every_morning` (kind `custom`), then read the run with `get_execution`.
 - After merging, it fires at 9:00 Sydney time on weekdays, within about a minute.
 
 ## Variations
