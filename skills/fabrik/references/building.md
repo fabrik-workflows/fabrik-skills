@@ -39,7 +39,7 @@ One call, all or nothing. Later ops can refer to actions added earlier by their 
 - `update_action` deep-merges `config`: objects merge, arrays and values replace, `null` removes a key. Pass `replace_config: true` to swap the whole config.
 - Give each action a short `description` on `add_action` or `update_action` saying what it's for, e.g. "Posts the summary to #support.". The panel shows it under the name. An empty string removes it.
 - Edges from a condition need `"handle": "true"` or `"false"`, in `connect` or `add_action`. A condition with cases takes a case `id` or `"else"` instead.
-- Pass `updated_at` from `get_graph` when the person may also be editing in the app.
+- Pass `revision` from `get_graph` (or the last `edit_graph`) when the person may also be editing in the app. It changes only when actions, config or edges change. Canvas moves, branch descriptions, renames and test runs leave it alone, so a test between edits never makes the next edit stale.
 - The result lists problems. Fix errors; warnings about lineage usually mean a reference to an action on another path.
 
 ## Condition cases
